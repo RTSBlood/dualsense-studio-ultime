@@ -1,0 +1,45 @@
+[package]
+name = "dualsense-studio-ultime"
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.82"
+description = "Banc de test DualSense / DualSense Edge, haptique audio et lecteur multimédia"
+publish = false
+
+[dependencies]
+eframe = "0.29.1"
+hidapi = "2.6"
+crossbeam-channel = "0.5"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rfd = "0.15"
+cpal = "0.15"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.58", features = [
+    "Win32_Foundation",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Variant",
+    "Win32_Media_Audio",
+    "Win32_Media_Audio_Endpoints",
+    # Overclock USB : SetupAPI, concentrateur USB, registre, services, élévation UAC.
+    "Win32_Devices_DeviceAndDriverInstallation",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    "Win32_System_Registry",
+    "Win32_System_Services",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+
+# Débogage utilisable : dépendances optimisées (décodage vidéo, DSP).
+[profile.dev.package."*"]
+opt-level = 2

@@ -1,0 +1,5 @@
+/target
+config.json
+*.json.tmp
+ffmpeg.exe
+ffprobe.exe
