@@ -1,6 +1,6 @@
 [package]
 name = "dualsense-studio-ultime"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2021"
 rust-version = "1.82"
 description = "Banc de test DualSense / DualSense Edge, haptique audio et lecteur multimédia"

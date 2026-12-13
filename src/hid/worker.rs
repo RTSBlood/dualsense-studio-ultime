@@ -68,6 +68,8 @@ pub struct HidShared {
     /// Demande de libération de la manette (réglage de la fréquence d'interrogation) :
     /// le thread la ferme et ne la rouvre qu'une fois le drapeau retombé.
     pub release: AtomicBool,
+    /// Casque branché sur la manette (dernier rapport d'entrée).
+    pub headphone: AtomicBool,
 }
 
 pub const CONN_NONE: u8 = 0;
@@ -112,6 +114,7 @@ impl HidHandle {
             manual_override: AtomicBool::new(false),
             connection: AtomicU8::new(CONN_NONE),
             release: AtomicBool::new(false),
+            headphone: AtomicBool::new(false),
         });
         let (tx, rx) = bounded::<HidCommand>(256);
         let stop = Arc::new(AtomicBool::new(false));
@@ -258,6 +261,7 @@ fn run(shared: Arc<HidShared>, rx: Receiver<HidCommand>, stop: Arc<AtomicBool>) 
                     *s = None;
                 }
                 shared.connection.store(CONN_NONE, Ordering::Relaxed);
+                shared.headphone.store(false, Ordering::Relaxed);
                 if !stop.load(Ordering::SeqCst) {
                     shared.set_status("Manette déconnectée — recherche en cours…");
                 }
@@ -385,10 +389,15 @@ fn run_device(
     let mut hd_was_active = false;
     let mut hd_seq: u8 = 0;
     let mut hd_counter: u8 = 0;
+    // Chemin audio USB envoyé par l'application (None : réglage de la manette inchangé).
+    let mut audio_route: Option<bool> = None;
 
     loop {
         if stop.load(Ordering::SeqCst) || shared.release.load(Ordering::SeqCst) {
-            // Arrêt ou libération : moteurs à zéro, gâchettes libérées.
+            // Arrêt ou libération : moteurs à zéro, gâchettes libérées, chemin audio par défaut.
+            if audio_route.is_some() {
+                let _ = c.write(&state.out.apply_audio_route(None));
+            }
             let _ = c.write(&state.out.apply_rumble(0, 0));
             let off = TriggerEffect::default();
             let _ = c.write(&state.out.apply_triggers(&off, &off));
@@ -415,6 +424,7 @@ fn run_device(
                                 last_motion_ts = Some(input.motion_timestamp);
                                 fresh_count += 1;
                             }
+                            shared.headphone.store(input.headphone_connected, Ordering::Relaxed);
                             snap.input = Some(input);
                             snap.reports_total += 1;
                             window_count += 1;
@@ -455,6 +465,16 @@ fn run_device(
         }
         let manual = state.manual_rumble != (0, 0);
         shared.manual_override.store(manual, Ordering::Relaxed);
+
+        // Son vers la manette en USB : elle ne joue les voies 1-2 sur son haut-parleur (ou à
+        // plein volume dans le casque) que sur ordre HID ; le chemin par défaut revient à l'arrêt.
+        let route = (c.conn == ConnectionType::Usb && speaker).then(|| snap.input.is_some_and(|i| i.headphone_connected));
+        if route != audio_route {
+            if c.write(&state.out.apply_audio_route(route)).is_err() {
+                return;
+            }
+            audio_route = route;
+        }
 
         // Haptique HD Bluetooth : un rapport 0x36 toutes les 32/3000 s (≈ 10,67 ms).
         let hd = shared.hd_active.load(Ordering::Relaxed);

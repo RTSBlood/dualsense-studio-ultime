@@ -45,7 +45,7 @@ Copiez `ffmpeg.exe` et `ffprobe.exe` (par exemple une version « full » de gyan
 
 ## Son sur la manette
 
-Deux cases indépendantes, désactivées par défaut, envoient le son vers le haut-parleur de la manette, ou vers le casque s'il est branché : l'une dans **Haptique audio** pour la source haptique, l'autre dans **Lecteur multimédia** pour le son du lecteur. En Bluetooth, le son est encodé en Opus par `ffmpeg.exe`, qui doit donc être présent. En USB, il passe par les voies 1 et 2 du périphérique audio de la manette.
+Deux cases indépendantes, désactivées par défaut, envoient le son vers le haut-parleur de la manette, ou vers le casque s'il est branché : l'une dans **Haptique audio** pour la source haptique, l'autre dans **Lecteur multimédia** pour le son du lecteur. En Bluetooth, le son est encodé en Opus par `ffmpeg.exe`, qui doit donc être présent. En USB, il passe par les voies 1 et 2 du périphérique audio de la manette. La manette ne les joue sur son haut-parleur que sur ordre HID : l'application envoie cet ordre tant que le son est actif, en mono sur la voie droite (stéréo vers le casque s'il est branché), puis rétablit le réglage par défaut.
 
 Les réglages sont enregistrés automatiquement dans `config.json`, à côté de l'exécutable.
 

@@ -827,6 +827,31 @@ impl OutputStruct {
         self.valid_flag0 &= !(bit(3) | bit(2));
         out
     }
+
+    /// Chemin audio en USB (`audioControl`, bits 4-5 : OutputPathSelect, hors sources).
+    /// En USB, la manette ne joue les voies 1-2 de son périphérique audio sur son
+    /// haut-parleur que sur cet ordre. `None` : chemin par défaut (casque G/D) ;
+    /// `Some(false)` : voie droite vers le haut-parleur, volume maximal ;
+    /// `Some(true)` : casque branché, volume casque maximal.
+    pub fn apply_audio_route(&mut self, route: Option<bool>) -> [u8; OUTPUT_STRUCT_LEN] {
+        let speaker = route == Some(false);
+        self.audio_control = (self.audio_control & !0x30) | if speaker { 0x30 } else { 0x00 };
+        self.valid_flag0 |= bit(7);
+        match route {
+            Some(true) => {
+                self.headphone_volume = HEADPHONE_VOLUME_MAX;
+                self.valid_flag0 |= bit(4);
+            }
+            Some(false) => {
+                self.speaker_volume = SPEAKER_VOLUME_MAX;
+                self.valid_flag0 |= bit(5);
+            }
+            None => {}
+        }
+        let out = self.to_bytes();
+        self.valid_flag0 &= !(bit(4) | bit(5) | bit(7));
+        out
+    }
 }
 
 /// Rapport USB pour `hidapi::HidDevice::write` : `[0x02, payload…]` complété à 64 octets.
@@ -1033,6 +1058,23 @@ mod tests {
         let web: Vec<u8> = r[1..].to_vec();
         let crc = crc32(&[0xA2, 0x31], &web[..73]);
         assert_eq!(&r[74..78], &crc.to_le_bytes());
+    }
+
+    #[test]
+    fn audio_route_flags() {
+        let mut s = OutputStruct::default();
+        let p = s.apply_audio_route(Some(false));
+        assert_eq!(p[0] & 0xB0, 0xA0, "volume haut-parleur + contrôle audio");
+        assert_eq!(p[5], SPEAKER_VOLUME_MAX);
+        assert_eq!(p[7] & 0x30, 0x30, "voie droite vers le haut-parleur");
+        assert_eq!(s.valid_flag0 & 0xB0, 0, "drapeaux désarmés après envoi");
+        let p = s.apply_audio_route(Some(true));
+        assert_eq!(p[0] & 0xB0, 0x90, "volume casque + contrôle audio");
+        assert_eq!(p[4], HEADPHONE_VOLUME_MAX);
+        assert_eq!(p[7] & 0x30, 0x00);
+        let p = s.apply_audio_route(None);
+        assert_eq!(p[0] & 0xB0, 0x80, "contrôle audio seul");
+        assert_eq!(p[7] & 0x30, 0x00, "chemin par défaut");
     }
 
     #[test]

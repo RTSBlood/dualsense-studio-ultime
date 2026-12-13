@@ -476,7 +476,9 @@ impl DevicePaths {
                     if (r.rates().0 - src).abs() > 0.5_f32 {
                         r.set_rates(src, dst);
                     }
-                    r.process(&chunk.samples, ch, Routing::Both, gain, &mut self.scratch);
+                    // Le haut-parleur (mono) ne reçoit que la voie droite : mixage mono ; casque : stéréo.
+                    let routing = if hid.headphone.load(Ordering::Relaxed) { Routing::Both } else { Routing::Right };
+                    r.process(&chunk.samples, ch, routing, gain, &mut self.scratch);
                     u.push_speaker(&self.scratch);
                     set_status(&shared.speaker_status, format!("USB : son sur les voies 1-2 de « {} »", u.device_name));
                 }
