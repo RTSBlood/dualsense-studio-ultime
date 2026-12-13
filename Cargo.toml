@@ -4,6 +4,8 @@ version = "1.0.0"
 edition = "2021"
 rust-version = "1.82"
 description = "Banc de test DualSense / DualSense Edge, haptique audio et lecteur multimédia"
+license = "MIT"
+repository = "https://github.com/RTSBlood/dualsense-studio-ultime"
 publish = false
 
 [dependencies]

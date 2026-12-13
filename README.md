@@ -96,3 +96,7 @@ src/
 
 - Protocole HID et tracés de la manette repris de [daidr/dualsense-tester](https://github.com/daidr/dualsense-tester) (licence MIT) : voir [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 - Overclock USB : pilote filtre [hidusbf](https://github.com/LordOfMice/hidusbf) de SweetLow, non inclus.
+
+## Licence
+
+Distribué sous licence MIT : voir [`LICENSE`](LICENSE). Les parties reprises de daidr/dualsense-tester restent soumises à leur propre avis MIT, reproduit dans [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
